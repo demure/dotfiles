@@ -260,3 +260,27 @@ function git_bundle_import() {
     rm -rf $(basename ${STRING} | sed 's/\.git$//')
 }
 ### End Git Bundle Import ### }}}
+
+
+### nest -- new external ssh tmux ###
+function nest() {
+    if [ ! $# -eq 1 ]; then echo "Expects ssh host, possibly from ssh config!"; return 2; fi
+    if [[ ! $(command -v ssh) ]]; then echo "ssh not found!"; return 2; fi
+    if [[ ! $(command -v tmux) ]]; then echo "tmux not found!"; return 2; fi
+
+    HOST="$@"
+
+    ## test if there is only one pane. if more, don't rename window
+    if [ $(tmux list-panes | wc -l) -eq 1 ]; then
+        ## test if there are periods in the hostname. Skip changing the tmux window name if there are.
+        ## Maybe I will add a ssh conf test too?
+            ## ssh -G ${HOST} | grep -E '^(host|hostname) '
+        if [[ ! "${HOST}" == *.* ]]; then
+            tmux rename-window "${HOST}"
+        fi
+    fi
+
+    #ssh -t ${HOST} 'tmux attach -t 0 || tmux new' || echo -e '\ntmux disconnected' $(date '+%Y-%m-%d %H:%M:%S')
+    ssh -t ${HOST} 'tmux attach || tmux new' || echo -e '\ntmux disconnected' $(date '+%Y-%m-%d %H:%M:%S')
+}
+### End nest -- new external ssh tmux ###
